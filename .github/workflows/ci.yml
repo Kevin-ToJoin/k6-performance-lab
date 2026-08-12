@@ -27,7 +27,9 @@ jobs:
           node-version: 20
 
       # No install step: the suite runs on Node's built-in test runner and the
-      # project has zero dependencies.
+      # project has zero dependencies. `node --test` with no arguments uses the
+      # runner's own file discovery, which behaves the same on Node 20 and 22 —
+      # passing a glob would silently require Node 22.
       - name: Unit and architecture tests
         run: npm test
 
