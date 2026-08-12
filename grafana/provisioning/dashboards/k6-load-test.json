@@ -1,86 +1,271 @@
 {
-  "title": "k6 — QuickPizza load test",
-  "uid": "k6-quickpizza",
+  "title": "k6 — performance lab",
+  "uid": "k6-performance-lab",
+  "tags": ["k6", "performance"],
   "timezone": "browser",
   "schemaVersion": 39,
+  "version": 2,
   "refresh": "5s",
   "time": { "from": "now-15m", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "type": "datasource",
+        "query": "influxdb",
+        "current": { "text": "k6-influxdb", "value": "k6-influxdb" },
+        "hide": 2
+      }
+    ]
+  },
   "panels": [
     {
+      "id": 10,
+      "type": "row",
+      "title": "Verdict",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 }
+    },
+    {
       "id": 1,
-      "title": "Virtual Users",
-      "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "title": "Failed requests",
+      "description": "Share of requests k6 considers failed. The error budget is 1%.",
+      "type": "stat",
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 1 },
       "datasource": { "type": "influxdb", "uid": "k6-influxdb" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 1 },
+              { "color": "red", "value": 5 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } },
       "targets": [
         {
-          "query": "SELECT mean(\"value\") FROM \"vus\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "refId": "A",
           "rawQuery": true,
-          "resultFormat": "time_series"
+          "resultFormat": "time_series",
+          "query": "SELECT mean(\"value\") * 100 FROM \"http_req_failed\" WHERE $timeFilter GROUP BY time($__interval) fill(0)"
         }
       ]
     },
     {
       "id": 2,
-      "title": "Request duration (p95, ms)",
-      "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "title": "Checks succeeded",
+      "description": "Functional expectations holding under load. The objective is >99%.",
+      "type": "stat",
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 1 },
       "datasource": { "type": "influxdb", "uid": "k6-influxdb" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": 99 },
+              { "color": "green", "value": 99.9 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } },
       "targets": [
         {
-          "query": "SELECT percentile(\"value\", 95) FROM \"http_req_duration\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "refId": "A",
           "rawQuery": true,
-          "resultFormat": "time_series"
+          "resultFormat": "time_series",
+          "query": "SELECT mean(\"value\") * 100 FROM \"checks\" WHERE $timeFilter GROUP BY time($__interval) fill(previous)"
         }
       ]
     },
     {
       "id": 3,
       "title": "Requests / sec",
-      "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "type": "stat",
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 1 },
       "datasource": { "type": "influxdb", "uid": "k6-influxdb" },
+      "fieldConfig": { "defaults": { "unit": "reqps", "decimals": 1 }, "overrides": [] },
+      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } },
       "targets": [
         {
-          "query": "SELECT count(\"value\") FROM \"http_reqs\" WHERE $timeFilter GROUP BY time($__interval) fill(0)",
+          "refId": "A",
           "rawQuery": true,
-          "resultFormat": "time_series"
+          "resultFormat": "time_series",
+          "query": "SELECT count(\"value\") / 10 FROM \"http_reqs\" WHERE $timeFilter GROUP BY time(10s) fill(0)"
         }
       ]
     },
     {
       "id": 4,
-      "title": "Checks succeeded (%)",
+      "title": "Virtual users",
       "type": "stat",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 1 },
       "datasource": { "type": "influxdb", "uid": "k6-influxdb" },
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0 }, "overrides": [] },
+      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } },
       "targets": [
         {
-          "query": "SELECT mean(\"value\") * 100 FROM \"checks\" WHERE $timeFilter",
+          "refId": "A",
           "rawQuery": true,
-          "resultFormat": "time_series"
+          "resultFormat": "time_series",
+          "query": "SELECT max(\"value\") FROM \"vus\" WHERE $timeFilter GROUP BY time($__interval) fill(previous)"
         }
-      ],
-      "fieldConfig": { "defaults": { "unit": "percent", "max": 100, "min": 0 } }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "row",
+      "title": "Latency — where the curve bends",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 6 }
     },
     {
       "id": 5,
-      "title": "Pizza recommendation vs. rating submit (p95, ms)",
+      "title": "Request duration: median vs p95 vs p99",
+      "description": "The gap between the median and the tail is the early warning. When p99 detaches from p95, requests are queueing.",
       "type": "timeseries",
-      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 16 },
+      "gridPos": { "h": 9, "w": 16, "x": 0, "y": 7 },
       "datasource": { "type": "influxdb", "uid": "k6-influxdb" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": { "lineWidth": 2, "fillOpacity": 5, "showPoints": "never" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 800 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["max", "mean"] } },
       "targets": [
         {
-          "query": "SELECT percentile(\"value\", 95) FROM \"pizza_recommendation_duration\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "refId": "A",
+          "alias": "median",
           "rawQuery": true,
           "resultFormat": "time_series",
-          "alias": "recommendation"
+          "query": "SELECT percentile(\"value\", 50) FROM \"http_req_duration\" WHERE $timeFilter GROUP BY time($__interval) fill(null)"
         },
         {
-          "query": "SELECT percentile(\"value\", 95) FROM \"rating_submit_duration\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "refId": "B",
+          "alias": "p95",
           "rawQuery": true,
           "resultFormat": "time_series",
-          "alias": "rating"
+          "query": "SELECT percentile(\"value\", 95) FROM \"http_req_duration\" WHERE $timeFilter GROUP BY time($__interval) fill(null)"
+        },
+        {
+          "refId": "C",
+          "alias": "p99",
+          "rawQuery": true,
+          "resultFormat": "time_series",
+          "query": "SELECT percentile(\"value\", 99) FROM \"http_req_duration\" WHERE $timeFilter GROUP BY time($__interval) fill(null)"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Load applied",
+      "description": "Virtual users over time — the shape the scenario asked for.",
+      "type": "timeseries",
+      "gridPos": { "h": 9, "w": 8, "x": 16, "y": 7 },
+      "datasource": { "type": "influxdb", "uid": "k6-influxdb" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": { "lineWidth": 2, "fillOpacity": 20, "showPoints": "never" }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "alias": "VUs",
+          "rawQuery": true,
+          "resultFormat": "time_series",
+          "query": "SELECT max(\"value\") FROM \"vus\" WHERE $timeFilter GROUP BY time($__interval) fill(previous)"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "row",
+      "title": "Per-step timings — which part of the journey moved",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 16 }
+    },
+    {
+      "id": 7,
+      "title": "Journey steps, p95",
+      "description": "Custom trends recorded per step. An aggregate p95 can hide a slow step behind a fast one; these cannot.",
+      "type": "timeseries",
+      "gridPos": { "h": 9, "w": 16, "x": 0, "y": 17 },
+      "datasource": { "type": "influxdb", "uid": "k6-influxdb" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": { "lineWidth": 2, "fillOpacity": 5, "showPoints": "never" }
+        },
+        "overrides": []
+      },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["max", "mean"] } },
+      "targets": [
+        {
+          "refId": "A",
+          "alias": "recommendation",
+          "rawQuery": true,
+          "resultFormat": "time_series",
+          "query": "SELECT percentile(\"value\", 95) FROM \"pizza_recommendation_duration\" WHERE $timeFilter GROUP BY time($__interval) fill(null)"
+        },
+        {
+          "refId": "B",
+          "alias": "rating submit",
+          "rawQuery": true,
+          "resultFormat": "time_series",
+          "query": "SELECT percentile(\"value\", 95) FROM \"rating_submit_duration\" WHERE $timeFilter GROUP BY time($__interval) fill(null)"
+        },
+        {
+          "refId": "C",
+          "alias": "portfolio page",
+          "rawQuery": true,
+          "resultFormat": "time_series",
+          "query": "SELECT percentile(\"value\", 95) FROM \"portfolio_page_duration\" WHERE $timeFilter GROUP BY time($__interval) fill(null)"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Failed checks per interval",
+      "description": "Functional failures under load, as they happen.",
+      "type": "timeseries",
+      "gridPos": { "h": 9, "w": 8, "x": 16, "y": 17 },
+      "datasource": { "type": "influxdb", "uid": "k6-influxdb" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": { "lineWidth": 2, "fillOpacity": 30, "showPoints": "never", "drawStyle": "bars" },
+          "color": { "mode": "fixed", "fixedColor": "red" }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "alias": "failed checks",
+          "rawQuery": true,
+          "resultFormat": "time_series",
+          "query": "SELECT count(\"value\") - sum(\"value\") FROM \"checks\" WHERE $timeFilter GROUP BY time($__interval) fill(0)"
         }
       ]
     }

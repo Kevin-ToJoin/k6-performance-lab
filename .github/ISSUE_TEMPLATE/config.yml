@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions about performance testing or the approach here
+    url: https://tojoin.org
+    about: Reach me at kevin@tojoin.org — replies within two business days (GMT-6).
+  - name: Security or safe-use concern
+    url: https://github.com/Kevin-ToJoin/k6-performance-lab/blob/main/SECURITY.md
+    about: Please do not open a public issue for anything exploitable.

@@ -1,0 +1,50 @@
+name: Load test
+
+# Not on every push, on purpose. A load test that runs constantly against a
+# shared public target teaches you about the target's neighbours, not about
+# your own changes. This is manual, plus a weekly baseline to track drift.
+
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: "Which scenario to run"
+        required: true
+        default: load
+        type: choice
+        options: [load, stress]
+  schedule:
+    - cron: "30 12 * * 1" # weekly baseline, after the Monday CI run
+
+permissions:
+  contents: read
+
+concurrency:
+  group: load-test
+  cancel-in-progress: false
+
+jobs:
+  run:
+    name: k6 ${{ inputs.scenario || 'load' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: grafana/setup-k6-action@v1
+
+      - name: Run scenario
+        env:
+          SCENARIO: ${{ inputs.scenario || 'load' }}
+        run: k6 run "scenarios/quickpizza/${SCENARIO}.js"
+
+      - name: Publish results to the job summary
+        if: always()
+        run: cat reports/*.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload run artefacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quickpizza-${{ inputs.scenario || 'load' }}-report
+          path: reports/
+          retention-days: 90

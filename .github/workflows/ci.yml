@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 12 * * 1" # Mondays — catches drift in a target we do not control
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Unit, architecture and docs checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # No install step: the suite runs on Node's built-in test runner and the
+      # project has zero dependencies.
+      - name: Unit and architecture tests
+        run: npm test
+
+      - name: Documentation links
+        run: npm run check:links
+
+      - name: SLO documentation matches the catalog
+        run: npm run docs:slo:check
+
+  smoke:
+    name: k6 smoke against the live target
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: grafana/setup-k6-action@v1
+
+      - name: Run smoke scenario
+        run: k6 run scenarios/quickpizza/smoke.js
+
+      - name: Publish results to the job summary
+        if: always()
+        run: cat reports/quickpizza-smoke.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload run artefacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quickpizza-smoke-report
+          path: reports/
+          retention-days: 30
