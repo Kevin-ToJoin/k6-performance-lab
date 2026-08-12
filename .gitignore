@@ -1,4 +1,8 @@
 node_modules/
 .DS_Store
 *.log
+
+# Generated run output — reports are produced by a run, never committed by hand.
+reports/*
+!reports/.gitkeep
 summary.json

@@ -1,0 +1,49 @@
+name: Production availability
+
+# Watches tojoin.org — a live site the author owns — against real objectives:
+# every public page returns 200, actually renders its content, and stays inside
+# its latency budget. Two virtual users for thirty seconds: this is a signal
+# from production, not pressure on it.
+
+on:
+  schedule:
+    - cron: "0 13 * * *" # daily, 07:00 GMT-6
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Base URL to watch"
+        required: false
+        default: "https://tojoin.org"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-availability
+  cancel-in-progress: false
+
+jobs:
+  availability:
+    name: tojoin.org availability SLOs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: grafana/setup-k6-action@v1
+
+      - name: Run availability scenario
+        env:
+          PORTFOLIO_URL: ${{ inputs.target || 'https://tojoin.org' }}
+        run: k6 run -e PORTFOLIO_URL="$PORTFOLIO_URL" scenarios/portfolio/availability.js
+
+      - name: Publish results to the job summary
+        if: always()
+        run: cat reports/portfolio-availability.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload run artefacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-availability-report
+          path: reports/
+          retention-days: 90

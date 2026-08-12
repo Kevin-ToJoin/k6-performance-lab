@@ -1,0 +1,44 @@
+name: Bug report
+description: Something in this lab does not work, or reports the wrong thing.
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: Include the command you ran and the output you got.
+      placeholder: |
+        $ k6 run scenarios/quickpizza/load.js
+        …
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected instead
+    validations:
+      required: true
+
+  - type: input
+    id: k6-version
+    attributes:
+      label: k6 version
+      placeholder: "k6 v1.0.0 (go1.24, linux/amd64)"
+    validations:
+      required: true
+
+  - type: input
+    id: target
+    attributes:
+      label: Target
+      description: Which target were you running against?
+      placeholder: "https://quickpizza.grafana.com (default)"
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before opening
+      options:
+        - label: "`npm test` passes locally"
+        - label: I am not reporting a threshold breach on a shared public target as a bug in this repository

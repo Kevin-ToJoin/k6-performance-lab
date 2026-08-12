@@ -1,0 +1,40 @@
+{
+  "name": "k6-performance-lab",
+  "version": "1.0.0",
+  "description": "Performance testing lab: correlated k6 journeys, SLO-gated CI and live Grafana dashboards, built on a hexagonal architecture.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "author": "Kevin Alberto López Tojin <kevin@tojoin.org> (https://tojoin.org)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Kevin-ToJoin/k6-performance-lab.git"
+  },
+  "keywords": [
+    "k6",
+    "performance-testing",
+    "load-testing",
+    "hexagonal-architecture",
+    "sre",
+    "slo",
+    "grafana",
+    "qa-automation"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "check:links": "node scripts/check-links.mjs",
+    "docs:slo": "node scripts/render-slo-docs.mjs",
+    "docs:slo:check": "node scripts/render-slo-docs.mjs --check",
+    "verify": "npm test && npm run check:links && npm run docs:slo:check",
+    "k6:smoke": "k6 run scenarios/quickpizza/smoke.js",
+    "k6:load": "k6 run scenarios/quickpizza/load.js",
+    "k6:stress": "k6 run scenarios/quickpizza/stress.js",
+    "k6:availability": "k6 run scenarios/portfolio/availability.js",
+    "dashboards:up": "docker compose up -d",
+    "dashboards:down": "docker compose down -v"
+  },
+  "devDependencies": {}
+}
